@@ -1,0 +1,1084 @@
+{
+  "info": {
+    "name": "HR Integration API",
+    "description": "Сценарии FastAPI: проверки чтения, синтетические записи и отдельные тестовые интеграции. Только loopback; импортируйте Local environment и начните с папки 01.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      },
+      {
+        "key": "key",
+        "value": "X-API-Key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{api_key}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.variables.get(\"base_url\") || \"\";",
+          "if (!/^https?:\\/\\/(?:127\\.0\\.0\\.1|localhost|\\[::1\\])(?::[0-9]{1,5})?$/.test(base)) {",
+          "  console.warn(\"Пропущено: base_url должен указывать на локальный loopback (без пути).\");",
+          "  pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Smoke (read only)",
+      "description": "Запускайте эту папку в первую очередь. Не изменяет базу.",
+      "item": [
+        {
+          "name": "Статус системы",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"locked — boolean\", () => pm.expect(pm.response.json().locked).to.be.a(\"boolean\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/system-status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "system-status"
+              ]
+            },
+            "description": "Показывает, заблокирован ли сервер операцией сброса."
+          },
+          "response": []
+        },
+        {
+          "name": "Отказ без ключа",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code === 401) {",
+                  "  pm.test(\"Есть detail\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/system-status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "system-status"
+              ]
+            },
+            "description": "Проверка: сервер с заданным INTERNAL_API_KEY не принимает запрос без X-API-Key.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Должности",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Есть массив JSON\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/positions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "positions"
+              ]
+            },
+            "description": "Список должностей."
+          },
+          "response": []
+        },
+        {
+          "name": "Демо-заявка",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Есть имя и дата рождения\", () => pm.expect(pm.response.json()).to.include.all.keys(\"full_name\", \"birth_date\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/demo-application?lang={{lang}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "demo-application"
+              ],
+              "query": [
+                {
+                  "key": "lang",
+                  "value": "{{lang}}"
+                }
+              ]
+            },
+            "description": "Шаблон заявки; lang принимает en или ru."
+          },
+          "response": []
+        },
+        {
+          "name": "Заявки",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Есть массив JSON\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/applications?position={{position_filter}}&full_name={{full_name_filter}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "applications"
+              ],
+              "query": [
+                {
+                  "key": "position",
+                  "value": "{{position_filter}}"
+                },
+                {
+                  "key": "full_name",
+                  "value": "{{full_name_filter}}"
+                }
+              ]
+            },
+            "description": "Необязательные фильтры position и full_name; только синтетические данные."
+          },
+          "response": []
+        },
+        {
+          "name": "Собеседования",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Есть массив JSON\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/interviews?status_filter={{status_filter}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "interviews"
+              ],
+              "query": [
+                {
+                  "key": "status_filter",
+                  "value": "{{status_filter}}"
+                }
+              ]
+            },
+            "description": "status_filter по умолчанию confirmed; пустое значение снимает фильтр."
+          },
+          "response": []
+        },
+        {
+          "name": "Занятые слоты",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Есть массив JSON\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/interviews/booked-slots",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "interviews",
+                "booked-slots"
+              ]
+            },
+            "description": "Возвращает подтверждённые слоты."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Candidate workflow (sandbox)",
+      "description": "Запускайте папку по порядку, без реальных данных. Создаёт новую должность и отклонённую заявку.",
+      "item": [
+        {
+          "name": "Создать тестовую должность",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"position_id\", \"\");",
+                  "pm.collectionVariables.set(\"application_id\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const value = pm.response.json().id;",
+                  "  pm.test(\"ID получен\", () => pm.expect(value).to.be.a(\"string\").and.not.empty);",
+                  "  if (typeof value === \"string\" && value) pm.collectionVariables.set(\"position_id\", value);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/positions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "positions"
+              ]
+            },
+            "description": "Имя уникально для прогона; ID будет записан в position_id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pos_name\": \"Postman Test {{$guid}}\",\n  \"is_free\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отправить тестовую заявку",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const value = pm.response.json().id;",
+                  "  pm.test(\"ID получен\", () => pm.expect(value).to.be.a(\"string\").and.not.empty);",
+                  "  if (typeof value === \"string\" && value) pm.collectionVariables.set(\"application_id\", value);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/applications",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "applications"
+              ]
+            },
+            "description": "Создаёт одну синтетическую заявку, сохраняет application_id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"position_id\": \"{{position_id}}\",\n  \"educ\": \"Demo education\",\n  \"experience\": \"Demo experience\",\n  \"full_name\": \"Postman Test Candidate\",\n  \"email\": \"{{candidate_email}}\",\n  \"birth_date\": \"1990-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Повторная заявка — 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code === 409) {",
+                  "  pm.test(\"Есть detail\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/applications",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "applications"
+              ]
+            },
+            "description": "Повторяет заявку до изменения её email.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"position_id\": \"{{position_id}}\",\n  \"educ\": \"Demo education\",\n  \"experience\": \"Demo experience\",\n  \"full_name\": \"Postman Test Candidate\",\n  \"email\": \"{{candidate_email}}\",\n  \"birth_date\": \"1990-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Изменить email заявки",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Email изменён\", () => pm.expect(pm.response.json().email).to.eql(pm.variables.get(\"updated_email\")));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/applications/{{application_id}}/email",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "applications",
+                "{{application_id}}",
+                "email"
+              ]
+            },
+            "description": "expected_email должен совпасть с текущим email; обновление не отправляет письма.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{updated_email}}\",\n  \"expected_email\": \"{{candidate_email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить заявку без письма",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Статус Canceled, письмо не отправлено\", () => pm.expect(pm.response.json()).to.include({status: \"Canceled\", candidate_email_sent: false}));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/applications/{{application_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "applications",
+                "{{application_id}}",
+                "status"
+              ]
+            },
+            "description": "В примере email пустой: статус меняется, письмо не отправляется. Допустимые статусы: Canceled и Hired.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Canceled\",\n  \"email\": \"\",\n  \"support_email\": \"\",\n  \"force\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get(\"allow_local_writes\") !== \"true\") {",
+              "  console.warn(\"Пропущено: требуется локальное разрешение allow_local_writes.\");",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Initialize demos (sandbox)",
+      "description": "",
+      "item": [
+        {
+          "name": "Инициализировать демо-данные",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Есть message\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/initialize-demo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "initialize-demo"
+              ]
+            },
+            "description": "Заполняет чистую БД начальными данными. Если в ней уже есть должности, не перезаписывает их."
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get(\"allow_local_writes\") !== \"true\") {",
+              "  console.warn(\"Пропущено: требуется локальное разрешение allow_local_writes.\");",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Calendar (sandbox)",
+      "description": "Только тестовая учётная запись Cal.com или заглушка; не входит в smoke.",
+      "item": [
+        {
+          "name": "Создать тестовую бронь",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const value = pm.response.json().booking_uid;",
+                  "  pm.test(\"ID получен\", () => pm.expect(value).to.be.a(\"string\").and.not.empty);",
+                  "  if (typeof value === \"string\" && value) pm.collectionVariables.set(\"booking_uid\", value);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/interviews",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "interviews"
+              ]
+            },
+            "description": "Требует тестовый календарь, заявку и свободный интервал ISO 8601.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"application_id\": \"{{application_id}}\",\n  \"email\": \"{{candidate_email}}\",\n  \"full_name\": \"Postman Test Candidate\",\n  \"booking_start\": \"{{booking_start}}\",\n  \"booking_end\": \"{{booking_end}}\",\n  \"support_email\": \"\",\n  \"timezone\": \"UTC\",\n  \"language\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отменить тестовую бронь",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Бронь отменена\", () => pm.expect(pm.response.json().status).to.eql(\"cancelled\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/interviews/{{booking_uid}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "interviews",
+                "{{booking_uid}}",
+                "cancel"
+              ]
+            },
+            "description": "Отменяет только указанную тестовую бронь в календаре."
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get(\"allow_local_writes\") !== \"true\" || pm.variables.get(\"allow_calendar_writes\") !== \"true\") {",
+              "  console.warn(\"Пропущено: требуется локальное разрешение allow_local_writes, allow_calendar_writes.\");",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Webhook (sandbox)",
+      "description": "Второй запрос запускается, только если задана подпись для отложенного локального теста.",
+      "item": [
+        {
+          "name": "Webhook: неверная подпись — 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Cal-Signature-256",
+                "value": "invalid-test-signature"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/webhooks/calcom",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "calcom"
+              ]
+            },
+            "description": "У webhook нет X-API-Key; сервер проверяет HMAC-SHA256 raw body. Заведомо неверная подпись.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"triggerEvent\":\"BOOKING_CANCELLED\",\"payload\":{\"uid\":\"postman-test-unknown\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Webhook: подписанное тестовое событие",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[0-9a-f]{64}$/.test(pm.variables.get(\"webhook_signature\") || \"\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Webhook принят\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Cal-Signature-256",
+                "value": "{{webhook_signature}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/webhooks/calcom",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "calcom"
+              ]
+            },
+            "description": "Подставьте подпись HMAC-SHA256 от точного тела. Тест использует несуществующий UID.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"triggerEvent\":\"BOOKING_CANCELLED\",\"payload\":{\"uid\":\"postman-test-unknown\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get(\"allow_local_writes\") !== \"true\") {",
+              "  console.warn(\"Пропущено: требуется локальное разрешение allow_local_writes.\");",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Reset demos (destructive sandbox)",
+      "description": "",
+      "item": [
+        {
+          "name": "Сбросить демо-данные",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Демо-сброс завершён\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message).to.eql(\"Success\");",
+                  "    pm.expect(body.positions_created).to.be.a(\"number\");",
+                  "    pm.expect(body.applications_created).to.be.a(\"number\");",
+                  "    pm.expect(body.interviews_created).to.be.a(\"number\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reset-demo?tz_offset={{tz_offset}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "reset-demo"
+              ],
+              "query": [
+                {
+                  "key": "tz_offset",
+                  "value": "{{tz_offset}}"
+                }
+              ]
+            },
+            "description": "УДАЛЯЕТ заявки, должности и интервью; может отменить брони и создать демо-брони. Только одноразовая БД и отключённые либо тестовые интеграции."
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get(\"allow_local_writes\") !== \"true\" || pm.variables.get(\"allow_demo_reset\") !== \"true\") {",
+              "  console.warn(\"Пропущено: требуется локальное разрешение allow_local_writes, allow_demo_reset.\");",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "api_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "allow_local_writes",
+      "value": "false",
+      "type": "string"
+    },
+    {
+      "key": "allow_calendar_writes",
+      "value": "false",
+      "type": "string"
+    },
+    {
+      "key": "allow_demo_reset",
+      "value": "false",
+      "type": "string"
+    },
+    {
+      "key": "lang",
+      "value": "ru",
+      "type": "string"
+    },
+    {
+      "key": "position_filter",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "full_name_filter",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "status_filter",
+      "value": "confirmed",
+      "type": "string"
+    },
+    {
+      "key": "position_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "application_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "candidate_email",
+      "value": "candidate@example.com",
+      "type": "string"
+    },
+    {
+      "key": "updated_email",
+      "value": "candidate-updated@example.com",
+      "type": "string"
+    },
+    {
+      "key": "booking_start",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "booking_end",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "booking_uid",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "webhook_signature",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tz_offset",
+      "value": "0",
+      "type": "string"
+    }
+  ]
+}

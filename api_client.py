@@ -14,7 +14,7 @@ load_dotenv()
 try:
     API_KEY = st.secrets["INTERNAL_API_KEY"]
 except (KeyError, FileNotFoundError):
-    API_KEY = os.getenv("INTERNAL_API_KEY", "super_secret_hiring_key_04061994")
+    API_KEY = os.getenv("INTERNAL_API_KEY", "")
 
 class ApiConflictError(Exception):
     def __init__(self, detail: str, code: str = ""):
